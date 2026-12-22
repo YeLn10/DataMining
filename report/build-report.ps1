@@ -51,6 +51,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "分工说明首次编译失败（pdflatex exit $LASTEXITCODE）。" }
     & $pdflatex @texArgs '-jobname=team-division' 'team-division.tex'
     if ($LASTEXITCODE -ne 0) { throw "分工说明最终编译失败（pdflatex exit $LASTEXITCODE）。" }
+    foreach ($name in @('course-report', 'team-division')) {
+        $log = Join-Path $buildDir "$name.log"
+        if (Select-String -LiteralPath $log -Pattern 'Overfull \\[hv]box' -Quiet) {
+            throw "报告存在版面溢出，请检查编译日志：$log"
+        }
+    }
     Copy-Item -LiteralPath (Join-Path $buildDir 'course-report.pdf') -Destination (Join-Path $reportDir 'course-report.pdf') -Force
     Copy-Item -LiteralPath (Join-Path $buildDir 'team-division.pdf') -Destination (Join-Path $reportDir 'team-division.pdf') -Force
 } finally {
