@@ -30,6 +30,12 @@ def test_coreset_keeps_far_points():
     assert 50 in picked.tolist()
 
 
+def test_coreset_does_not_repeat_indices_for_duplicate_points():
+    x = torch.zeros(10, 4)
+    picked = greedy_coreset(x, ratio=0.5)
+    assert len(torch.unique(picked)) == len(picked)
+
+
 def test_memory_bank_scores_outlier_highest():
     rng = np.random.default_rng(0)
     normal = torch.from_numpy(rng.normal(size=(200, 1, 3))).float()
@@ -43,4 +49,4 @@ def test_cross_fit_out_of_fold_scores_are_not_self_matches():
     normal = torch.from_numpy(np.random.default_rng(1).normal(size=(50, 1, 2))).float()
     oof, (q,), _ = cross_fit(normal, [normal[:5]], k=1, n_folds=5)
     assert (oof > 0).all()
-    assert np.allclose(q[:5], q[:5]) and q.shape == (5,)
+    assert np.isfinite(q).all() and q.shape == (5,)

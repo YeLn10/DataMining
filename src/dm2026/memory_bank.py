@@ -31,6 +31,7 @@ def greedy_coreset(x: torch.Tensor, ratio: float, proj_dim: int = 128, seed: int
         selected[i : i + 1] = last
         dist = torch.addmv(sq + sq[last], z, z[last].squeeze(0), alpha=-2.0)
         torch.minimum(min_dist, dist, out=min_dist)
+        min_dist[selected[: i + 1]] = -torch.inf
         last = torch.argmax(min_dist, keepdim=True)
     return selected
 
