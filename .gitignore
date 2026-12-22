@@ -1,0 +1,15 @@
+# 数据集与模板由课程提供，体积大且含字体版权文件，不入库
+DM_2026_Dataset/
+*.zip
+
+.venv/
+.cache/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+report/build-course-report/
+report/build-report.log
+report/fonts/
+.env
+.DS_Store

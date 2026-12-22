@@ -1,0 +1,251 @@
+% !TeX program = pdflatex
+% !TeX encoding = UTF-8
+\documentclass[sigconf,nonacm,screen]{acmart}
+\usepackage{styles/course-report}
+\usepackage{graphicx}
+
+\title[数据挖掘导论课程报告]{数据挖掘导论 2026 课程大作业}
+\author{组员一（姓名待填）}
+\affiliation{\institution{学院待填}\city{学校待填}}
+\author{组员二（姓名待填）}
+\affiliation{\institution{学院待填}\city{学校待填}}
+\author{组员三（姓名待填）}
+\affiliation{\institution{学院待填}\city{学校待填}}
+\renewcommand{\shortauthors}{课程项目小组}
+\makeatletter
+\def\@ACM@checkaffil{}%
+\makeatother
+
+\begin{abstract}
+本项目完成图像无监督聚类、图像异常检测、二氧化碳时间序列预测和甲状腺疾病无监督判断四项任务，并实现跨图像与表格数据的统一异常检测拓展。聚类任务使用 ImageNet 预训练 WideResNet-50-2 表示图像，经 PCA 后由轮廓系数选择簇数；图像异常检测使用只由正常图像建立的 patch 记忆库；时间序列任务比较持续性、Ridge、直方图梯度提升和 GRU；疾病判断使用只在正常训练样本上拟合的 Isolation Forest。六百张聚类图像上，CNN 特征配合四种算法均达到 ACC、NMI、ARI=1.000；两种异常图像类别的 PatchCore 平均 AUROC=0.9938、F1=0.9688；CO$_2$ 预测测试集 MAE=1.761 ppm、$R^2=0.9795$；疾病检测 AUROC=0.9819、F1=0.8241。跨模态方法在图像上平均 F1=0.9412，在甲状腺数据上 F1=0.6105，说明共享距离打分和正常样本标定可以跨模态复用，但任务专用特征适配仍能改善阈值分类效果。
+
+\noindent\textbf{关键词}\quad 数据挖掘；图像聚类；异常检测；时间序列；Isolation Forest；跨模态
+
+\par\medskip
+{\normalfont\zihao{5}\noindent\textbf{Abstract}\quad
+This project completes four required tasks: unsupervised image clustering, image anomaly detection, CO$_2$ forecasting, and unsupervised thyroid-disease detection. It also studies a unified nearest-neighbor anomaly detector across image and tabular modalities. A pretrained WideResNet-50-2 embedding and silhouette-based model selection achieve perfect clustering metrics on the supplied 600 images. PatchCore obtains a mean AUROC of 0.9938 and F1 of 0.9688 on two image categories. The validation-selected GRU reaches a test MAE of 1.761 ppm and $R^2$ of 0.9795. Isolation Forest reaches an AUROC of 0.9819 and F1 of 0.8241 on thyroid data. The shared cross-modal detector preserves strong ranking quality, while its fixed calibration loses F1 compared with task-specific models.
+\par\noindent\raggedright\textbf{Key words}\quad data mining; image clustering; anomaly detection; time-series forecasting; cross-modal learning\par}
+\end{abstract}
+
+\begin{document}
+\maketitle
+
+\section{引言}
+课程数据包含无监督聚类、单类学习和回归预测问题。它们的共同难点是：输入表征会影响距离和决策边界，类别比例不平衡时单一准确率容易掩盖错误，而且测试集不能参与模型选择。项目按任务建立相同口径的训练、验证与测试流程；有标签的图像聚类标签和测试标签只用于最终评价，甲状腺测试标签不参与拟合或阈值设定。
+
+任务一包括 600 张、6 类各 100 张图像。任务二包含 hazelnut 与 zipper 两类；每类约 200 张正常训练图和 50 张训练异常图，阈值依据训练集折外分数选择，测试集用于最终评价。任务三由 10 分钟间隔气象记录组成，输入过去 12 个时刻的 21 项指标、预测下一时刻 CO$_2$ 浓度。任务四的训练集只有正常甲状腺样本，测试集包含正常和患病样本。拓展任务关注是否能在不同模态间复用异常定义、距离打分与阈值标定。
+
+实验在 Windows 11、Python 3.11 和 NVIDIA RTX 5060 Laptop GPU 上运行，随机种子固定为 0（稳定性实验除外）。图像骨干为 ImageNet 预训练 WideResNet-50-2；传统模型来自 scikit-learn，GRU 使用 PyTorch。所有输出以原始尺度报告；实验计时和完整 JSON 指标见代码仓库 `outputs/`。
+
+\section{任务一：图像无监督聚类}
+\subsection{问题与数据表示}
+给定图像 $x_i$，聚类目标是在不使用类别标签训练的情况下，将样本划分为 $K$ 个簇。以预训练网络的高层语义特征表示样本，可降低背景和颜色变化对欧氏距离的影响。每张图像缩放至 $224\times224$，使用 WRN50-2 的 layer3 和 layer4 空间均值池化向量拼接，随后 L2 归一化和 PCA 降至 64 维。另实现 RGB 颜色直方图和网格 HOG 作为手工特征基线。预训练残差网络提供跨数据集的通用表征能力\cite{zagoruyko2016}。
+
+\subsection{聚类与无监督模型选择}
+在候选 $K\in\{2,\ldots,10\}$ 上运行 K-Means\cite{macqueen1967}，并使用平均轮廓系数选择 $K$\cite{rousseeuw1987}。轮廓系数以同簇平均距离 $a(i)$ 和最近其他簇平均距离 $b(i)$ 计算：
+\begin{equation}
+ s(i)=\frac{b(i)-a(i)}{\max\{a(i),b(i)\}}.
+\end{equation}
+确定 $K$ 后，对 CNN 和手工特征分别运行 K-Means、对角协方差 GMM、Ward 层次聚类及 kNN 谱聚类。ACC 通过匈牙利匹配消除簇编号置换；NMI、ARI 和轮廓系数补充评价聚类一致性与几何结构。真实类别只用于报告指标，不用于选择特征、$K$ 或拟合聚类器。
+
+\subsection{实验结果}
+CNN 特征的轮廓系数在 $K=6$ 取最大值 0.7255，和数据的六类结构一致。CNN 特征下四种聚类算法的 ACC、NMI、ARI 均为 1.000；手工特征下前三种算法同样完全分开类别，说明该数据集视觉类间差异显著。手工特征谱聚类只达到 ACC=0.4983、NMI=0.5510、ARI=0.2389，轮廓系数为 0.0710；这表明近邻图的局部连通结构对特征尺度和图构造较敏感，不能仅凭一种算法下结论。
+
+\begin{table*}[t]
+\caption{任务一聚类结果（标签仅用于最终评价）}
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+特征 & 算法 & ACC & NMI & ARI & 轮廓系数 \\
+\midrule
+WRN50-2 & K-Means & 1.0000 & 1.0000 & 1.0000 & 0.7255 \\
+WRN50-2 & GMM & 1.0000 & 1.0000 & 1.0000 & 0.7255 \\
+WRN50-2 & Ward 层次聚类 & 1.0000 & 1.0000 & 1.0000 & 0.7255 \\
+WRN50-2 & kNN 谱聚类 & 1.0000 & 1.0000 & 1.0000 & 0.7255 \\
+颜色+HOG & K-Means & 1.0000 & 1.0000 & 1.0000 & 0.6731 \\
+颜色+HOG & GMM & 1.0000 & 1.0000 & 1.0000 & 0.6731 \\
+颜色+HOG & Ward 层次聚类 & 1.0000 & 1.0000 & 1.0000 & 0.6731 \\
+颜色+HOG & kNN 谱聚类 & 0.4983 & 0.5510 & 0.2389 & 0.0710 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{../outputs/task1_cluster/cluster_tsne.png}
+\caption{PCA 嵌入的 t-SNE 投影与 K-Means 聚类结果。}
+\Description{左侧为候选簇数轮廓系数，中右分别显示真实类别和聚类簇。}
+\label{fig:cluster}
+\end{figure}
+
+\section{任务二：图像异常检测}
+\subsection{特征与打分}
+图像异常检测属于正常样本建模问题：模型学习训练正常图的局部外观分布，再将偏离该分布的测试图判为异常。图像缩放至 $256\times256$，取 WRN50-2 的 layer2、layer3 特征，经 $3\times3$ 邻域聚合和空间对齐后拼接为每个 patch 的 1536 维特征。设正常 patch 记忆库为 $\mathcal M$，patch $p$ 的异常分定义为
+\begin{equation}
+ s(p)=\min_{m\in\mathcal M}\|p-m\|_2,\qquad
+ s(x)=\max_{p\in x}s(p).
+\end{equation}
+每个训练折只保留由贪心 k-center 选出的 10\% 正常 patch，以降低距离计算量同时覆盖特征空间。样本分取 patch 分数最大值以突出局部缺陷，异常热图将 patch 分数上采样并平滑。PatchCore 的局部记忆库思想适用于训练异常样本较少的工业检测场景\cite{roth2022}。
+
+训练正常图像采用五折交叉拟合得到折外分数；训练异常图也只用于训练阈值和监督逻辑回归对照。主方法阈值在训练折外标签上按 F1 选择，测试集仅用于一次最终评估。对照分类器使用正常和异常训练图的全局 CNN 特征。
+
+\subsection{结果与分析}
+PatchCore 在 hazelnut 测试集达到 AUROC=1.000、F1=1.000；在 zipper 上 AUROC=0.9875、F1=0.9375。两类平均 AUROC=0.9938、AP=0.9875、F1=0.9688、准确率=0.9787，均高于逻辑回归对照。zipper 的异常区域更细小或外观变化更大，少数正常 patch 到记忆库的距离会越过训练阈值，导致精确率从 hazelnut 的 1.000 降至 0.882；召回率仍为 1.000。该结果说明局部最近邻保留了全局分类器容易忽略的微小结构信息。
+
+\begin{table}[tb]
+\caption{任务二测试集结果}
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+类别 & 方法 & AUROC & AP & F1 & ACC \\
+\midrule
+hazelnut & PatchCore & 1.0000 & 1.0000 & 1.0000 & 1.0000 \\
+hazelnut & 逻辑回归 & 0.9717 & 0.9646 & 0.9655 & 0.9818 \\
+zipper & PatchCore & 0.9875 & 0.9749 & 0.9375 & 0.9574 \\
+zipper & 逻辑回归 & 0.9563 & 0.9218 & 0.7407 & 0.8511 \\
+\midrule
+平均 & PatchCore & 0.9938 & 0.9875 & 0.9688 & 0.9787 \\
+平均 & 逻辑回归 & 0.9640 & 0.9432 & 0.8531 & 0.9164 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{../outputs/task2_image_anomaly/hazelnut_heatmaps.png}
+\caption{Hazelnut 测试图像及 PatchCore 局部异常热图。}
+\Description{展示得分较高和较低的测试样本，并以热图标出局部异常区域。}
+\end{figure}
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{../outputs/task2_image_anomaly/zipper_heatmaps.png}
+\caption{Zipper 测试图像及 PatchCore 局部异常热图。}
+\Description{展示拉链测试样本的局部异常得分热图。}
+\end{figure}
+
+\section{任务三：CO$_2$ 时间序列预测}
+\subsection{预处理与时间切分}
+数据按时间排序并去除重复时间戳，将 $-9999$ 视为缺失值；输入特征只在连续时间段内向前填充，段首仍缺失的值用训练时段统计得到的均值填充。目标 CO$_2$ 缺失的时刻不参与训练和评价。窗口不跨越时间断档。全部 21 项指标仅用训练时段的均值和标准差进行标准化。按时间顺序以 70\%/10\%/20\% 切分训练、验证和测试，目标时刻分别落在对应的时段，防止随机切分造成未来信息泄漏。最终得到 18,293 个训练窗口、2,620 个验证窗口和 5,228 个测试窗口。
+
+\subsection{模型与评价}
+窗口输入 $X_t=[x_{t-12},\ldots,x_{t-1}]$ 包含过去两小时的 21 个指标，预测下一步 CO$_2$。为突出相邻时刻变化，学习增量 $\Delta_t=y_t-y_{t-1}$，并还原预测值：
+\begin{equation}
+ \hat y_t=y_{t-1}+f(X_t).
+\end{equation}
+比较持续性基线、展平窗口的 Ridge、直方图梯度提升树以及两层 GRU\cite{cho2014}。GRU 使用 Huber 损失、AdamW 和验证集 MAE 早停；Ridge 的正则强度通过验证集选择；提升树启用内部早停。最终模型只按验证 MAE 选出，不根据测试集结果重新挑选。评价指标包括 MAE、RMSE、MAPE 和 $R^2$。
+
+\subsection{结果与分析}
+验证集选出的 GRU 在测试集 MAE=1.761 ppm、RMSE=3.234 ppm、MAPE=0.400\%、$R^2=0.9795$。测试集上 HistGBDT 的 MAE 为 1.739 ppm，略低于 GRU，但验证集 MAE 1.429 ppm 高于 GRU 的 1.420 ppm，因而没有依据测试结果替换所选模型。所有学习方法都优于持续性基线（MAE=1.869 ppm）；HistGBDT 的 RMSE skill 为 5.28\%。持续性基线本身很强，说明下一时刻 CO$_2$ 与最近观测高度相关，也限制了复杂模型的可改进空间。
+
+\begin{table}[tb]
+\caption{任务三测试集预测结果}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+方法 & MAE (ppm) & RMSE & MAPE & $R^2$ \\
+\midrule
+持续性基线 & 1.869 & 3.388 & 0.424\% & 0.9776 \\
+Ridge & 1.803 & 3.285 & 0.409\% & 0.9789 \\
+HistGBDT & 1.739 & 3.209 & 0.394\% & 0.9799 \\
+GRU（验证集选定） & 1.761 & 3.234 & 0.400\% & 0.9795 \\
+三模型均值 & 1.747 & 3.229 & 0.396\% & 0.9796 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{../outputs/task3_weather/weather_prediction.png}
+\caption{测试集预测曲线、预测值对照及 GRU 验证 MAE。}
+\Description{展示三天的实际和预测 CO2 曲线、预测值散点及训练期间验证误差。}
+\end{figure}
+
+\section{任务四：甲状腺疾病无监督判断}
+\subsection{异常模型与阈值}
+训练集包含 1,839 个正常样本，测试集有 1,933 个样本，其中 94 个异常。仅在训练正常数据上拟合 StandardScaler 和检测器；六个脱敏特征存在不同的尺度与尾部，故比较 kNN、稳健协方差 Mahalanobis、按 BIC 选分量的 GMM、LOF、Isolation Forest 和 One-Class SVM。主模型 Isolation Forest 以随机切分路径长度衡量异常性：特征尾部样本通常更快被单独隔离\cite{liu2008}。
+
+每个检测器在训练正常样本上做五折交叉拟合，以未参与拟合的折外分数第 99 百分位数设阈值，目标正常误报率约为 1\%。测试标签仅用于最终计算指标。除固定阈值下的精确率、召回率和 F1 外，还报告 AUROC、AP；另用五个随机种子量化 Isolation Forest 稳定性。
+
+\subsection{结果与分析}
+Isolation Forest 获得最高 AUROC=0.9819 和 AP=0.8572，固定阈值下 precision=0.781、recall=0.872、F1=0.8241、accuracy=0.9819，训练正常误报率为 1.03\%。在五个种子下，AUROC 为 $0.9809\pm0.0006$，AP 为 $0.8145\pm0.0260$，F1 为 $0.8026\pm0.0132$。随机切分对排名结果较稳定，但 AP 与 F1 随随机森林结构和阈值变化更明显。kNN 也能获得较好 AUROC（0.9775），但在此数据上尾部隔离更适合 Isolation Forest。
+
+\begin{table}[tb]
+\caption{任务四测试集无监督检测结果}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+方法 & AUROC & AP & Recall & F1 \\
+\midrule
+kNN ($k=5$) & 0.9775 & 0.8028 & 0.7766 & 0.7449 \\
+MCD Mahalanobis & 0.9745 & 0.7883 & 0.7234 & 0.7234 \\
+GMM (BIC) & 0.9708 & 0.7512 & 0.5745 & 0.6667 \\
+LOF & 0.9182 & 0.5994 & 0.5213 & 0.5475 \\
+Isolation Forest & \textbf{0.9819} & \textbf{0.8572} & \textbf{0.8723} & \textbf{0.8241} \\
+One-Class SVM & 0.9753 & 0.7818 & 0.7021 & 0.7253 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{../outputs/task4_thyroid/thyroid_roc.png}
+\caption{甲状腺测试集 ROC 曲线与标准化特征分布。}
+\Description{比较六种检测器的 ROC 曲线，并展示两个特征维度上的正常和异常样本。}
+\end{figure}
+
+\section{拓展一：统一跨模态异常检测}
+\subsection{统一定义}
+图像 patch 和表格记录没有同构的原始空间，直接共享输入距离没有意义；但二者都可表示为一组嵌入单元，并将异常定义为“正常记忆库中缺少近邻的单元”。图像适配器输出局部 patch 集合，表格适配器将标准化记录视为单个单元。两种模态使用完全相同的 $k=3$ 近邻距离、样本最大单元分、五折交叉拟合和 $\alpha=0.05$ 阈值规则。图像核心集比例固定为 10\%，表格数据直接保留全部训练点。对折外正常分数用中位数和四分位距转换为 $z=(s-\mathrm{median})/\mathrm{IQR}$，训练正常 $z$ 的第 95 百分位数作为阈值；不需要异常训练标签。
+
+该方法共享的是异常度量和校准过程，而不是跨模态的特征网络或同一套原始特征参数。图像仍由 CNN 提供局部视觉语义，表格仍使用任务内标准化的六维指标。这种区分避免了把不同单位直接混合造成的伪距离。
+
+\subsection{结果、对照与局限}
+Hazelnut 达到 AUROC、AP、F1 均为 1.000；zipper 达到 AUROC=0.9875、AP=0.9749、F1=0.8824；thyroid 达到 AUROC=0.9766、AP=0.7994、F1=0.6105。训练正常误报率均接近设定的 5\%。相较任务二用训练异常标签优化的 PatchCore 阈值，统一图像方法平均 F1 下降约 0.028；相较 Isolation Forest，thyroid 的 AUROC 只下降约 0.005，但 F1 下降约 0.214。主要原因是统一规则固定正常误报率，并没有利用模态或类别的异常先验；在异常比例较低时，5\% 正常误报会影响精确率。结果支持复用无监督距离机制，但也显示阈值策略需按使用目标权衡召回率和误报率。
+
+\begin{table}[tb]
+\caption{跨模态统一检测器的测试结果}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+数据集 & AUROC & AP & F1 & 训练误报率 \\
+\midrule
+image/hazelnut & 1.0000 & 1.0000 & 1.0000 & 0.050 \\
+image/zipper & 0.9875 & 0.9749 & 0.8824 & 0.050 \\
+tabular/thyroid & 0.9766 & 0.7994 & 0.6105 & 0.050 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{../outputs/ext_cross_modal/cross_modal_scores.png}
+\caption{跨模态统一异常分数与训练正常样本分布。}
+\Description{显示三种数据集的训练折外正常分数、测试正常分数和测试异常分数。}
+\end{figure}
+
+\section{总结与局限}
+本项目以预训练 CNN 表征支持了高质量图像聚类和局部缺陷定位，以时间有序验证支持 CO$_2$ 下一步预测，并在仅含正常训练数据的设定下实现了甲状腺异常判断。跨模态拓展复用了 kNN 记忆库和正常样本标定，在不同输入适配器之上保持较好的 AUROC。实验规模仍有限：聚类每类 100 张，图像异常只包含两类；时间序列来自单一连续测站；统一阈值对异常比例和分数分布变化较敏感。因此高分反映本数据划分上的效果，不代表对新设备、新测站或其他疾病数据的普遍保证。后续可增加多随机划分和跨类别验证，并在预先固定的验证集上研究成本敏感的阈值校准。
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+\section{小组分工（待据实填写）}
+课程要求提交小组成员和工作量比例。本表仅给出可编辑位置，成员身份与百分比须由小组按实际贡献填写。
+\begin{center}
+\captionof{table}{小组成员及分工}
+\label{tab:division}
+\small
+\begin{tabular}{llp{3.2cm}c}
+\toprule
+姓名 & 学号 & 负责内容 & 占比 \\
+\midrule
+待填写 & 待填写 & 任务一、任务二 & 待填写 \\
+待填写 & 待填写 & 任务三 & 待填写 \\
+待填写 & 待填写 & 任务四、拓展一 & 待填写 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{document}

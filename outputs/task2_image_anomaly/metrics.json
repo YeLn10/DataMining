@@ -1,0 +1,89 @@
+{
+  "hazelnut": {
+    "n_test": 55,
+    "n_test_anomaly": 15,
+    "train_oof": {
+      "auroc": 0.9999,
+      "ap": 0.9996078431372549,
+      "threshold": 2.6028196811676025,
+      "precision": 0.9803921568627451,
+      "recall": 1.0,
+      "f1": 0.9900990099009901,
+      "accuracy": 0.996
+    },
+    "PatchCore": {
+      "auroc": 1.0,
+      "ap": 1.0,
+      "threshold": 2.6028196811676025,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "accuracy": 1.0
+    },
+    "Supervised-LogReg": {
+      "auroc": 0.9716666666666667,
+      "ap": 0.9645833333333333,
+      "threshold": 0.5,
+      "precision": 1.0,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "accuracy": 0.9818181818181818
+    }
+  },
+  "zipper": {
+    "n_test": 47,
+    "n_test_anomaly": 15,
+    "train_oof": {
+      "auroc": 0.9998,
+      "ap": 0.999207843137255,
+      "threshold": 1.5351478099822997,
+      "precision": 0.9803921568627451,
+      "recall": 1.0,
+      "f1": 0.9900990099009901,
+      "accuracy": 0.996
+    },
+    "PatchCore": {
+      "auroc": 0.9875,
+      "ap": 0.9749346405228758,
+      "threshold": 1.5351478099822997,
+      "precision": 0.8823529411764706,
+      "recall": 1.0,
+      "f1": 0.9375,
+      "accuracy": 0.9574468085106383
+    },
+    "Supervised-LogReg": {
+      "auroc": 0.95625,
+      "ap": 0.9218443593443593,
+      "threshold": 0.5,
+      "precision": 0.8333333333333334,
+      "recall": 0.6666666666666666,
+      "f1": 0.7407407407407407,
+      "accuracy": 0.851063829787234
+    }
+  },
+  "mean": {
+    "PatchCore": {
+      "auroc": 0.99375,
+      "ap": 0.9874673202614379,
+      "f1": 0.96875,
+      "accuracy": 0.9787234042553192
+    },
+    "Supervised-LogReg": {
+      "auroc": 0.9639583333333334,
+      "ap": 0.9432138463388463,
+      "f1": 0.8531289910600255,
+      "accuracy": 0.9164410058027079
+    }
+  },
+  "timings_s": {
+    "load_backbone": 4.157,
+    "hazelnut/load_images": 0.025,
+    "hazelnut/patch_features": 2.542,
+    "hazelnut/memory_bank_5fold": 44.42,
+    "hazelnut/supervised_baseline": 1.046,
+    "zipper/load_images": 0.029,
+    "zipper/patch_features": 1.112,
+    "zipper/memory_bank_5fold": 39.767,
+    "zipper/supervised_baseline": 0.749
+  }
+}

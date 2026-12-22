@@ -1,0 +1,42 @@
+{
+  "alpha": 0.05,
+  "k": 3,
+  "results": {
+    "image/hazelnut": {
+      "auroc": 1.0,
+      "ap": 1.0,
+      "threshold": 1.1993369482515748,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "accuracy": 1.0,
+      "train_false_alarm_rate": 0.05
+    },
+    "image/zipper": {
+      "auroc": 0.9875,
+      "ap": 0.9749346405228758,
+      "threshold": 2.456105258127779,
+      "precision": 0.7894736842105263,
+      "recall": 1.0,
+      "f1": 0.8823529411764706,
+      "accuracy": 0.9148936170212766,
+      "train_false_alarm_rate": 0.05
+    },
+    "tabular/thyroid": {
+      "auroc": 0.9766235118531117,
+      "ap": 0.7993975108136192,
+      "threshold": 2.847952491989082,
+      "precision": 0.45549738219895286,
+      "recall": 0.925531914893617,
+      "f1": 0.6105263157894737,
+      "accuracy": 0.9425763062596999,
+      "train_false_alarm_rate": 0.05002718868950517
+    }
+  },
+  "timings_s": {
+    "adapters": 7.043,
+    "unified/image/hazelnut": 44.431,
+    "unified/image/zipper": 36.566,
+    "unified/tabular/thyroid": 0.025
+  }
+}

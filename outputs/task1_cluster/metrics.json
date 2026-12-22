@@ -1,0 +1,127 @@
+{
+  "selected_k": 6,
+  "silhouette_by_k": {
+    "2": 0.33226168155670166,
+    "3": 0.4405021667480469,
+    "4": 0.5108419060707092,
+    "5": 0.6285468339920044,
+    "6": 0.7255117893218994,
+    "7": 0.6495159864425659,
+    "8": 0.5653096437454224,
+    "9": 0.5549038052558899,
+    "10": 0.4731442630290985
+  },
+  "results": {
+    "CNN(WRN50-2) + KMeans": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.7255117893218994
+    },
+    "CNN(WRN50-2) + GMM": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.7255117893218994
+    },
+    "CNN(WRN50-2) + Agglomerative(Ward)": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.7255117893218994
+    },
+    "CNN(WRN50-2) + Spectral(kNN)": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.7255117893218994
+    },
+    "Handcrafted(Color+HOG) + KMeans": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.6731416583061218
+    },
+    "Handcrafted(Color+HOG) + GMM": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.6731416583061218
+    },
+    "Handcrafted(Color+HOG) + Agglomerative(Ward)": {
+      "acc": 1.0,
+      "nmi": 1.0,
+      "ari": 1.0,
+      "silhouette": 0.6731416583061218
+    },
+    "Handcrafted(Color+HOG) + Spectral(kNN)": {
+      "acc": 0.49833333333333335,
+      "nmi": 0.5509946271268275,
+      "ari": 0.23888402174742826,
+      "silhouette": 0.07098039239645004
+    }
+  },
+  "confusion": {
+    "cluster_0": {
+      "bottle": 0,
+      "cable": 0,
+      "leather": 0,
+      "pill": 100,
+      "tile": 0,
+      "transistor": 0
+    },
+    "cluster_1": {
+      "bottle": 0,
+      "cable": 0,
+      "leather": 100,
+      "pill": 0,
+      "tile": 0,
+      "transistor": 0
+    },
+    "cluster_2": {
+      "bottle": 100,
+      "cable": 0,
+      "leather": 0,
+      "pill": 0,
+      "tile": 0,
+      "transistor": 0
+    },
+    "cluster_3": {
+      "bottle": 0,
+      "cable": 0,
+      "leather": 0,
+      "pill": 0,
+      "tile": 100,
+      "transistor": 0
+    },
+    "cluster_4": {
+      "bottle": 0,
+      "cable": 0,
+      "leather": 0,
+      "pill": 0,
+      "tile": 0,
+      "transistor": 100
+    },
+    "cluster_5": {
+      "bottle": 0,
+      "cable": 100,
+      "leather": 0,
+      "pill": 0,
+      "tile": 0,
+      "transistor": 0
+    }
+  },
+  "timings_s": {
+    "load_images": 0.1,
+    "cnn_features": 48.391,
+    "handcrafted_features": 0.306,
+    "CNN(WRN50-2)/KMeans": 0.094,
+    "CNN(WRN50-2)/GMM": 0.041,
+    "CNN(WRN50-2)/Agglomerative(Ward)": 0.043,
+    "CNN(WRN50-2)/Spectral(kNN)": 0.094,
+    "Handcrafted(Color+HOG)/KMeans": 0.119,
+    "Handcrafted(Color+HOG)/GMM": 0.029,
+    "Handcrafted(Color+HOG)/Agglomerative(Ward)": 0.006,
+    "Handcrafted(Color+HOG)/Spectral(kNN)": 0.065
+  }
+}
